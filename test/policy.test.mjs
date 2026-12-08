@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {webUrl,sameOrigin,sensitive,parseAction,approvalNeeded,assertPageOrigin} from "../src/policy.mjs";
+test("only HTTP and HTTPS without credentials",()=>{assert.equal(webUrl("https://example.com/a").origin,"https://example.com");assert.throws(()=>webUrl("file:///tmp/x"));assert.throws(()=>webUrl("https://a:b@example.com"));});
+test("exact origin boundary",()=>{assert.equal(sameOrigin("https://example.com/a","https://example.com"),true);assert.equal(sameOrigin("https://example.com.evil.org/","https://example.com"),false);assert.throws(()=>assertPageOrigin("https://other.com","https://example.com"));});
+test("sensitive fields excluded",()=>{assert.equal(sensitive({type:"password"}),true);assert.equal(sensitive({label:"Verification code"}),true);assert.equal(sensitive({label:"Professional headline"}),false);});
+test("validated actions and explicit approval",()=>{const t=new Map([[1,{label:"headline",editable:true}],[2,{type:"password",editable:true}]]);assert.equal(parseAction('{"action":"fill","target":1,"text":"Dev"}',t).text,"Dev");assert.throws(()=>parseAction('{"action":"fill","target":2,"text":"x"}',t));assert.throws(()=>parseAction('{"action":"execute","code":"x"}',t));assert.throws(()=>parseAction('{"action":"click","target":999}',t));assert.equal(approvalNeeded({action:"click"}),true);assert.equal(approvalNeeded({action:"wait"}),false);});
