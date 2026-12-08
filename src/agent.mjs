@@ -55,7 +55,8 @@ export class Agent {
     }catch(e){status=signal.aborted?"stopped":"error";summary=String(e.message||e).slice(0,500);}
     finally{
       this.state.status=status;this.state.summary=summary;this.state.pending=null;this.browser.running=false;this.emit(summary);
-      try{await mkdir(this.root,{recursive:true});await appendFile(path.join(this.root,"history.jsonl"),JSON.stringify({id:this.state.id,status,time:new Date().toISOString(),steps:this.state.step})+"\n");}catch{this.emit("Could not persist run metadata.");}
+      const record={id:this.state.id,status,time:new Date().toISOString(),steps:this.state.step};
+      try{await mkdir(this.root,{recursive:true});await appendFile(path.join(this.root,"history.jsonl"),JSON.stringify(record)+"\n");}catch{if(this.state.id===record.id)this.emit("Could not persist run metadata.");}
     }
   }
 }

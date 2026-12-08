@@ -4,13 +4,13 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { webUrl, sameOrigin, assertPageOrigin, sensitive } from "./policy.mjs";
 export class BrowserSession {
-  constructor(root) { this.root=root; this.context=null; this.page=null; this.origin=null; this.running=false; this.targets=new Map(); }
+  constructor(root, {headless=false}={}) { this.headless=headless; this.root=root; this.context=null; this.page=null; this.origin=null; this.running=false; this.targets=new Map(); }
   async open(url) {
     const u=webUrl(url);
     if(this.running) throw Error("Stop the task before opening a site.");
     if(!this.context){
       await mkdir(this.root,{recursive:true});
-      this.context=await chromium.launchPersistentContext(path.join(this.root,"browser-profile"),{headless:false,acceptDownloads:false,viewport:null});
+      this.context=await chromium.launchPersistentContext(path.join(this.root,"browser-profile"),{headless:this.headless,acceptDownloads:false,serviceWorkers:"block",viewport:null});
       this.context.on("close",()=>{this.context=null;this.page=null;});
       await this.context.route("**/*",async route=>{
         const req=route.request();

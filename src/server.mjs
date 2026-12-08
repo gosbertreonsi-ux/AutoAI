@@ -39,7 +39,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=="POST")return json(res,404,{error:"Not found"});
     const data=await body(req);
-    if(p==="/api/open")return json(res,200,await browser.open(data.url));
+    if(p==="/api/open"){const target=new URL(data.url);if(["localhost","127.0.0.1","[::1]"].includes(target.hostname)&&Number(target.port||80)===port)throw Error("The control dashboard cannot be an automation target.");return json(res,200,await browser.open(data.url));}
     if(p==="/api/start")return json(res,202,{id:agent.start(data.goal,Number.isInteger(data.maxSteps)?data.maxSteps:15)});
     if(p==="/api/decision"){agent.decide(data.id,data.allow);return json(res,200,{ok:true});}
     if(p==="/api/stop"){agent.stop();return json(res,200,{ok:true});}
